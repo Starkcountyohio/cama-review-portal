@@ -56,6 +56,16 @@ PENDING_PRICE_TOLERANCE = 0.20
 # value should stop the run, not stamp someone else's initials.
 from credentials import APPRAISER_INITIALS, APPRAISER_FULL_NAME
 
+# SALETAB SOURCE code, per operator. Default 4 = OTHER. Jason Frost's mass
+# update uses 0 (Bethany's call, 2026-11-30). Matched on APPRAISER_FULL_NAME
+# from the operator's credentials.py; the value used is printed every run.
+DEFAULT_SALES_SOURCE = 4
+SALES_SOURCE_BY_OPERATOR = {
+    "jason frost": 0,
+}
+SALES_SOURCE = SALES_SOURCE_BY_OPERATOR.get(
+    " ".join(str(APPRAISER_FULL_NAME).split()).lower(), DEFAULT_SALES_SOURCE)
+
 ADDRESS_COLUMNS = {
     "address": "Address",
     "city":    "City",
@@ -330,7 +340,7 @@ def _generate_mass_update_files(combined_df, output_folder, date_str):
                 "PARID":   parcel_int,
                 "SALEKEY": salekey_int,
                 "USER11":  listing_number,
-                "SOURCE":  4,   # 4 = OTHER (was 0 = Appraiser)
+                "SOURCE":  SALES_SOURCE,   # per operator, see SALES_SOURCE_BY_OPERATOR
                 "SALEVAL": 0,
                 "USER1":   user_initials,
                 "USER2":   today_str,
@@ -364,7 +374,7 @@ def _generate_mass_update_files(combined_df, output_folder, date_str):
                             "PARID":   add_parcel_int,
                             "SALEKEY": add_salekey_int,
                             "USER11":  listing_number,
-                            "SOURCE":  4,   # 4 = OTHER (was 0 = Appraiser)
+                            "SOURCE":  SALES_SOURCE,
                             "SALEVAL": 0,
                             "USER1":   user_initials,
                             "USER2":   today_str,
@@ -403,7 +413,8 @@ def _generate_mass_update_files(combined_df, output_folder, date_str):
 
     entrance_df.to_csv(entrance_path, index=False)
 
-    print(f"  ✓ SALETAB_MassUpdate_{timestamp}.xlsx  ({len(saletab_df)} rows)")
+    print(f"  ✓ SALETAB_MassUpdate_{timestamp}.xlsx  ({len(saletab_df)} rows, "
+          f"SOURCE={SALES_SOURCE} for {APPRAISER_FULL_NAME})")
     print(f"  ✓ MassEntrance{timestamp}.csv  ({len(entrance_df)} rows)")
 
 

@@ -399,7 +399,11 @@ Gotchas (both learned the hard way):
 As of 2026-W43 (Oct 19) there is **one** weekly manual step:
 
 1. **Sale Tab Mass Update** — `SALETAB_MassUpdate_MMDDYY.xlsx`. No tax-year
-   column, so it attaches to 2027 automatically.
+   column, so it attaches to 2027 automatically. The SOURCE column is set per
+   operator: **0 for Jason Frost**, 4 (OTHER) for everyone else. It's matched
+   on `APPRAISER_FULL_NAME` in `credentials.py` (`SALES_SOURCE_BY_OPERATOR` in
+   `compare.py`), and the build log prints the value it used next to the
+   SALETAB line. Check it before you load the file.
 
 The pipeline still writes two other files each week; neither is loaded by the
 operator right now:
