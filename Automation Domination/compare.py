@@ -67,6 +67,13 @@ DEFAULT_SALES_SOURCE = 4
 # Real Estate Owned (REO), Bank, In Foreclosure, Short Sale, Probate Listing,
 # Hud, Third Party Approval — often comma-combined ("Auction, Standard").
 ROUTINE_LISTING_CONDITIONS = {"standard", "resident owned", "principal/nr"}
+
+# Bank sales (REO / Bank) are unqualified: SALEVAL "D" (Bethany, 2026-12-07).
+# NOT applied automatically — the compare lists them at the end so the
+# operator (Bethany or Jason Frost) confirms each one and sets D by hand.
+def _is_bank_sale(slc: str) -> bool:
+    toks = [t.strip().lower() for t in str(slc).split(",")]
+    return any(t == "bank" or "real estate owned" in t for t in toks)
 SALES_SOURCE_BY_OPERATOR = {
     "jason frost": 0,
 }
@@ -614,6 +621,7 @@ def run_comparison(df_mls: pd.DataFrame, df_cama: pd.DataFrame,
     # 2026-12-07); other non-standard values are only printed for review.
     slc_col = next((c for c in df_mls.columns
                     if "special listing" in str(c).lower()), None)
+    bank_sales = {}   # parcel -> (listing, address, conditions)
     if slc_col is None:
         print("  ⚠  MLS export has no 'Special Listing Conditions' column — auctions "
               "will NOT be marked SALEVAL=1. Add it to the 'Portal Builder' export.")
@@ -793,6 +801,10 @@ def run_comparison(df_mls: pd.DataFrame, df_cama: pd.DataFrame,
             if is_auction:
                 print(f"  Parcel {record_id}: MLS listing {listing_num} is an auction "
                       f"({slc}) — SALEVAL=1")
+            if _is_bank_sale(slc):
+                bank_sales.setdefault(record_id, (listing_num, row.get("Address", ""), slc))
+            elif is_auction:
+                pass
             elif slc and not all(t.strip().lower() in ROUTINE_LISTING_CONDITIONS
                                  for t in slc.split(",")):
                 print(f"  Parcel {record_id}: MLS listing {listing_num} special listing "
@@ -992,6 +1004,16 @@ def run_comparison(df_mls: pd.DataFrame, df_cama: pd.DataFrame,
     )
     if not combined.empty:
         _generate_mass_update_files(combined, output_folder, date_str)
+
+    if bank_sales:
+        print()
+        print("  " + "!" * 66)
+        print(f"  ⚠  {len(bank_sales)} BANK SALE(S) — CONFIRM BEFORE LOADING THE SALE TAB")
+        print("     Bethany or Jason Frost: check each in MLS. If it is a bank sale,")
+        print("     set SALEVAL to D (unqualified) on the Sale Tab. Left at 0 here.")
+        for pid, (lst, addr, cond) in bank_sales.items():
+            print(f"       Parcel {pid}  MLS {str(lst).replace('.0', '')}  {addr}  ({cond})")
+        print("  " + "!" * 66)
 
     return {
         "mismatches":     len(value_mismatches),

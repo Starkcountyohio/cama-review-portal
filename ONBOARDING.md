@@ -220,6 +220,15 @@ for any other non-standard condition (short sale, REO, ...). For those, decide
 by hand. The SALETAB log line shows how many rows have SALEVAL = 1. Until the
 column is in your MLS export, check pending $0 listings by hand.
 
+**Bank sales are flagged, not set (from 2026-12-07).** A listing whose
+condition includes *Real Estate Owned (REO)* or *Bank* is a bank sale, which is
+unqualified: **SALEVAL = D**. The compare does NOT set D. It prints a
+⚠ **BANK SALE(S) — CONFIRM** box at the end of the compare, listing parcel, MLS
+number and address. Bethany or Jason checks each one in MLS and sets D by hand
+on the Sale Tab (or in iasWorld) before or after loading. If asked, add an
+`Operator_Note` such as "Bank sale … Marked unqualified (OREO) in iasWorld."
+W50: 2808194 (REO), set by hand.
+
 **Leaving a note for the appraiser (from 2026-W50).** To flag something on a
 parcel, such as lead paint sold as-is, type it in the `Operator_Note` column of
 that week's `value_mismatches_*.xlsx` or `perfect_matches_*.xlsx`. The compare
