@@ -60,6 +60,13 @@ from credentials import APPRAISER_INITIALS, APPRAISER_FULL_NAME
 # update uses 0 (Bethany's call, 2026-11-30). Matched on APPRAISER_FULL_NAME
 # from the operator's credentials.py; the value used is printed every run.
 DEFAULT_SALES_SOURCE = 4
+
+# MLS Special Listing Conditions values that say nothing about the sale
+# (ownership disclosures). Anything else that isn't an auction gets a review
+# line in the compare log. Values seen 2026-12-07: Auction, Estate, Builder,
+# Real Estate Owned (REO), Bank, In Foreclosure, Short Sale, Probate Listing,
+# Hud, Third Party Approval — often comma-combined ("Auction, Standard").
+ROUTINE_LISTING_CONDITIONS = {"standard", "resident owned", "principal/nr"}
 SALES_SOURCE_BY_OPERATOR = {
     "jason frost": 0,
 }
@@ -786,7 +793,8 @@ def run_comparison(df_mls: pd.DataFrame, df_cama: pd.DataFrame,
             if is_auction:
                 print(f"  Parcel {record_id}: MLS listing {listing_num} is an auction "
                       f"({slc}) — SALEVAL=1")
-            elif slc and slc.lower() != "standard":
+            elif slc and not all(t.strip().lower() in ROUTINE_LISTING_CONDITIONS
+                                 for t in slc.split(",")):
                 print(f"  Parcel {record_id}: MLS listing {listing_num} special listing "
                       f"condition '{slc}' — review; SALEVAL left at 0")
             taxdist   = row.get("TAXDIST", "")
