@@ -131,6 +131,9 @@ function normalizeRow(row, fileType) {
   const grade       = String(row["GRADE"] || "").trim();
   const cdu         = String(row["CDU"]   || "").trim().toUpperCase();
   const remarks     = String(row["Public_Remarks"] || "").trim();
+  // Operator_Note: optional column the weekly operator adds by hand to the
+  // compare spreadsheet (e.g. auction, lead paint sold as-is). Shown on the card.
+  const operatorNote = (s => s === "nan" ? "" : s)(String(row["Operator_Note"] || "").trim());
   // ── NEW fields ──
   const fixbath     = row["FIXBATH"] !== "" && row["FIXBATH"] != null ? Number(row["FIXBATH"]) : null;
   const fixhalf     = row["FIXHALF"] !== "" && row["FIXHALF"] != null ? Number(row["FIXHALF"]) : null;
@@ -138,7 +141,7 @@ function normalizeRow(row, fileType) {
 
   const base = { parcelId, address, city, zip, zone, listing, salekey, addlParcels,
                  zillowUrl, parcelUrl, yrblt, effyr, grade, cdu, remarks,
-                 fixbath, fixhalf, sfla };
+                 operatorNote, fixbath, fixhalf, sfla };
 
   // Callers have used both "mismatch" and "mismatches". Accept either: the
   // archive loader passed "mismatch" and every past-week mismatch rendered as
@@ -162,6 +165,7 @@ function groupByParcel(rows) {
   const map = new Map();
   for (const r of rows) {
     if (!map.has(r.parcelId)) map.set(r.parcelId, { ...r, mismatches:[] });
+    else if (r.operatorNote && !map.get(r.parcelId).operatorNote) map.get(r.parcelId).operatorNote = r.operatorNote;
     if (r.type === "mismatch") {
       map.get(r.parcelId).mismatches.push({
         fieldMls:r.fieldMls, fieldCama:r.fieldCama,
@@ -732,6 +736,14 @@ function PropertyCard({ parcel, status, onStatus, windowId, photoUrls, isPastWee
       <GradeSuggestPanel parcel={parcel} photoUrls={photoUrls}/>
 
       {/* -- Mismatch table -- */}
+      {/* -- Operator note (always visible) -- */}
+      {parcel.operatorNote && (
+        <div style={{marginBottom:10,padding:"10px 14px",background:"#fffbeb",border:"1px solid #f59e0b",borderLeft:"4px solid #d97706",borderRadius:7,fontSize:14,color:"#78350f",fontFamily:"'DM Sans',sans-serif",lineHeight:1.6}}>
+          <div style={{fontSize:10,fontWeight:700,letterSpacing:0.5,color:"#b45309",fontFamily:"'DM Mono',monospace",marginBottom:3}}>⚠ NOTE FOR APPRAISER</div>
+          {parcel.operatorNote}
+        </div>
+      )}
+
       {parcel.type==="mismatch" && parcel.mismatches.length>0 && (
         <div style={{marginBottom:8}}>
           <button onClick={()=>setExpanded(e=>!e)} style={{background:"none",border:"none",cursor:"pointer",fontSize:13,color:"#6b7280",fontFamily:"'DM Mono',monospace",padding:"4px 0",display:"flex",alignItems:"center",gap:4}}>
