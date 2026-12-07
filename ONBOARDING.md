@@ -46,7 +46,7 @@ nothing of another operator's should be on your machine.
    saved either.
 3. **The CAMA SQL file** (`PROD - IASW.sql…`) is gitignored — copy it by hand.
 4. **MLS custom export.** Exports are per MLS account, so create your own in
-   Matrix with exactly these 36 fields, in order, and put its name in
+   Matrix with exactly these 37 fields, in order, and put its name in
    `MLS_EXPORT_NAME`. Names must match exactly — `compare.py` silently skips a
    comparison field it can't find, which reads as a clean match:
    Address, City, State Or Province, Postal Code, **Parcel Number**,
@@ -58,7 +58,11 @@ nothing of another operator's should be on your machine.
    Basement YN, Basement, **Above Grade Finished Area**,
    Above Grade Finished Area Source, **Below Grade Finished Area**,
    Below Grade Finished Area Source, Heating, **Cooling**, Year Built,
-   Public Remarks, Buyer Financing. (Bold = compared against CAMA.)
+   Public Remarks, Buyer Financing, *Special Listing Conditions*. (Bold =
+   compared against CAMA. *Special Listing Conditions* was added 2026-12-07.
+   Any listing marked Auction is set to SALEVAL = 1 on the Sale Tab and gets a
+   portal note. Without the column, the compare prints a ⚠ warning and marks
+   nothing.)
 5. **GitHub push access.** Git must sign in as an account with write access to
    `Starkcountyohio/cama-review-portal` — a personal account without it gets
    `403 Permission denied`. To switch:
@@ -209,16 +213,24 @@ Ignore these known non-issues:
   re-entered sale keeps its old key with `CUR = 'D'`, which looks like a
   duplicate sale but isn't.
 
+**Auctions are automatic (from 2026-W51).** The compare reads MLS *Special
+Listing Conditions*. For an auction it sets `SALEVAL` = 1 on every parcel of
+the sale and writes an `Operator_Note`. It prints a line for each auction, and
+for any other non-standard condition (short sale, REO, ...). For those, decide
+by hand. The SALETAB log line shows how many rows have SALEVAL = 1. Until the
+column is in your MLS export, check pending $0 listings by hand.
+
 **Leaving a note for the appraiser (from 2026-W50).** To flag something on a
-parcel, such as an auction or lead paint sold as-is, add an `Operator_Note`
-column to that week's `value_mismatches_*.xlsx` or `perfect_matches_*.xlsx`.
-Put the text on the parcel's row (one row is enough for a mismatch parcel). Do
+parcel, such as lead paint sold as-is, type it in the `Operator_Note` column of
+that week's `value_mismatches_*.xlsx` or `perfect_matches_*.xlsx`. The compare
+writes this column; on an older file, add it yourself. Put the text on the
+parcel's row (one row is enough for a mismatch parcel). Do
 this before the build. The portal shows it as an amber "Note for appraiser" box
 on the card, and it's kept in the weekly archive. Re-running the data pull
 rewrites these files, so add notes after the final pull. W50: parcel 223337,
 lead-based paint, not remediated, sold as-is.
 
-**Qualified-questionable sales.** For an auction or similar sale, set `SALEVAL`
+**Qualified-questionable sales by hand.** For a sale the compare didn't catch, set `SALEVAL`
 to 1 on that parcel's row in `SALETAB_MassUpdate_*.xlsx` (every parcel of a
 multi-parcel sale). Edit it with openpyxl and then run
 `compare._xlsx_inline_to_shared_strings` on the file, or open it in Excel and

@@ -328,6 +328,10 @@ def _generate_mass_update_files(combined_df, output_folder, date_str):
                 except (ValueError, TypeError):
                     listing_number = 0
 
+        # Auction (MLS Special Listing Conditions) → qualified-questionable, on
+        # every parcel of the sale.
+        saleval = 1 if "auction" in str(row.get("Special_Listing_Conditions", "")).lower() else 0
+
         # Use only the first salekey / main parcel (matches manual behavior)
         first_salekey = ""
         if salekey_str and salekey_str != "nan":
@@ -341,7 +345,7 @@ def _generate_mass_update_files(combined_df, output_folder, date_str):
                 "SALEKEY": salekey_int,
                 "USER11":  listing_number,
                 "SOURCE":  SALES_SOURCE,   # per operator, see SALES_SOURCE_BY_OPERATOR
-                "SALEVAL": 0,
+                "SALEVAL": saleval,
                 "USER1":   user_initials,
                 "USER2":   today_str,
             })
@@ -375,7 +379,7 @@ def _generate_mass_update_files(combined_df, output_folder, date_str):
                             "SALEKEY": add_salekey_int,
                             "USER11":  listing_number,
                             "SOURCE":  SALES_SOURCE,
-                            "SALEVAL": 0,
+                            "SALEVAL": saleval,
                             "USER1":   user_initials,
                             "USER2":   today_str,
                         })
@@ -414,7 +418,8 @@ def _generate_mass_update_files(combined_df, output_folder, date_str):
     entrance_df.to_csv(entrance_path, index=False)
 
     print(f"  ✓ SALETAB_MassUpdate_{timestamp}.xlsx  ({len(saletab_df)} rows, "
-          f"SOURCE={SALES_SOURCE} for {APPRAISER_FULL_NAME})")
+          f"SOURCE={SALES_SOURCE} for {APPRAISER_FULL_NAME}, "
+          f"{int((saletab_df.get('SALEVAL', pd.Series(dtype=int)) == 1).sum())} with SALEVAL=1)")
     print(f"  ✓ MassEntrance{timestamp}.csv  ({len(entrance_df)} rows)")
 
 
@@ -596,6 +601,16 @@ def run_comparison(df_mls: pd.DataFrame, df_cama: pd.DataFrame,
     mls_id  = UNIQUE_ID_COLUMN["mls_col"]
     cama_id = UNIQUE_ID_COLUMN["cama_col"]
 
+    # MLS "Special Listing Conditions" (Auction, Short Sale, REO, ...). Must be
+    # a column in the operator's "Portal Builder" MLS export. Auctions are
+    # marked qualified-questionable (SALEVAL=1) on the Sale Tab (Bethany,
+    # 2026-12-07); other non-standard values are only printed for review.
+    slc_col = next((c for c in df_mls.columns
+                    if "special listing" in str(c).lower()), None)
+    if slc_col is None:
+        print("  ⚠  MLS export has no 'Special Listing Conditions' column — auctions "
+              "will NOT be marked SALEVAL=1. Add it to the 'Portal Builder' export.")
+
     if mls_id not in df_mls.columns:
         raise ValueError(f"Column '{mls_id}' not found in MLS data. "
                          f"Available: {list(df_mls.columns)}")
@@ -761,6 +776,19 @@ def run_comparison(df_mls: pd.DataFrame, df_cama: pd.DataFrame,
             grade     = row.get("GRADE", "")
             cdu       = row.get("CDU", "")
             remarks   = row.get("Public Remarks", "")
+            slc       = str(row.get(slc_col, "") if slc_col else "").strip()
+            if slc.lower() in ("0", "nan", "none"):
+                slc = ""
+            is_auction = "auction" in slc.lower()
+            op_note   = (f"Auction sale (MLS Special Listing Conditions: {slc}). "
+                         "Marked qualified-questionable (SALEVAL=1) on the Sale Tab."
+                         if is_auction else "")
+            if is_auction:
+                print(f"  Parcel {record_id}: MLS listing {listing_num} is an auction "
+                      f"({slc}) — SALEVAL=1")
+            elif slc and slc.lower() != "standard":
+                print(f"  Parcel {record_id}: MLS listing {listing_num} special listing "
+                      f"condition '{slc}' — review; SALEVAL left at 0")
             taxdist   = row.get("TAXDIST", "")
             zone      = lookup_zone(taxdist)
             fixbath   = row.get("FIXBATH", "")
@@ -793,6 +821,8 @@ def run_comparison(df_mls: pd.DataFrame, df_cama: pd.DataFrame,
                     "FIXHALF":            fixhalf,
                     "SFLA":               sfla,
                     "Public_Remarks":     remarks,
+                    "Special_Listing_Conditions": slc,
+                    "Operator_Note":      op_note,
                     "Field_MLS":          field_mls,
                     "Field_CAMA":         field_cama,
                     "MLS_Value":          mls_val,
@@ -895,6 +925,8 @@ def run_comparison(df_mls: pd.DataFrame, df_cama: pd.DataFrame,
                     "FIXHALF":            fixhalf,
                     "SFLA":               sfla,
                     "Public_Remarks":     remarks,
+                    "Special_Listing_Conditions": slc,
+                    "Operator_Note":      op_note,
                     "Fields_Compared":    len(fields_compared),
                     "Zillow_URL":         format_zillow_url(address, city, state, zip_code),
                 })
