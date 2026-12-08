@@ -87,7 +87,7 @@ def load_recent_archives(n_weeks=4, skip_recent=0):
     guaranteed no-change rows that reads as "appraiser agreed" and dilutes every
     rate. Use skip_recent=1 when retraining on the same day as a build.
     """
-    files = sorted(ARCHIVE.glob("*.json"))
+    files = sorted(ARCHIVE.glob("[0-9][0-9][0-9][0-9]-W[0-9][0-9].json"))
     if not files:
         print("ERROR: No archive JSON files found in archive/")
         sys.exit(1)
