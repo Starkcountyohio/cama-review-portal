@@ -1010,7 +1010,9 @@ def run_comparison(df_mls: pd.DataFrame, df_cama: pd.DataFrame,
         print("  " + "!" * 66)
         print(f"  ⚠  {len(bank_sales)} BANK SALE(S) — CONFIRM BEFORE LOADING THE SALE TAB")
         print("     Bethany or Jason Frost: check each in MLS. If it is a bank sale,")
-        print("     set SALEVAL to D (unqualified) on the Sale Tab. Left at 0 here.")
+        print("     set SALEVAL to D (Bank OREO) in iasWorld, then REMOVE it from the")
+        print("     mismatch/perfect files and the SALETAB file (left at 0 here).")
+        print("     MLS can mark REO by mistake; if it isn't a bank sale, keep it.")
         for pid, (lst, addr, cond) in bank_sales.items():
             print(f"       Parcel {pid}  MLS {str(lst).replace('.0', '')}  {addr}  ({cond})")
         print("  " + "!" * 66)

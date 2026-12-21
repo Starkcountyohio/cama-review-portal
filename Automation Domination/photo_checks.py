@@ -253,6 +253,22 @@ def check(week_folder, mismatches_xlsx=None, perfects_xlsx=None):
         res.stats["expected"] = len(expected)
         res.stats["covered"] = len(expected) - len(no_lead)
 
+    # ── WARN: photos whose parcel isn't in this week's portal ────────────────
+    # A mistyped parcel number in a hand-saved file name is silently ignored by
+    # the build. W52 (2026-12-21): 43314181-4.jpg (meant 4314181) and
+    # 604830-3.jpg (meant 608340). Only checkable when the workbooks were read.
+    if expected:
+        stray = sorted(f"{sub.name}/{f.name}"
+                       for sub in (new_dir, portal_dir)
+                       for pid, files in _photos_by_parcel(sub).items()
+                       if pid not in expected
+                       for f in files)
+        if stray:
+            res.warnings.append(
+                f"{len(stray)} photo(s) belong to a parcel that is NOT in this week's "
+                f"portal, so they won't be used. Likely a mistyped parcel number in a "
+                f"hand-saved file, so rename it:\n      " + "\n      ".join(stray[:MAX_LISTED]))
+
     # ── WARN: lead photo geometry looks unlike an exterior shot ──────────────
     try:
         from PIL import Image

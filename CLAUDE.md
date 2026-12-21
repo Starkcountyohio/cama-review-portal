@@ -177,6 +177,14 @@ necessarily gone): "turnkey", "remodeled", "newer roof", "needs updating".
 - Compare verifies the sale: likely-typo pairs need a matching address (SITUS_ADDRESS
   from PARDAT); pending listings pair regardless of price; same-day split deeds are
   not summed. See ONBOARDING.md §1.
+- Confirmed bank sales (REO/Bank in MLS) come OUT of the portal and the SALETAB
+  file, after SALEVAL is set to D in iasWorld. A re-run won't bring them back,
+  because the CAMA query only pulls SALEVAL = P. MLS's REO flag can be wrong, so
+  confirm each one. See ONBOARDING.md §1 (W52: 212830 out, 5201229 kept).
+- Notify Support runs on Apps Script **v2**, deployed 2026-12-21 as "Portal
+  backend (LIVE)". It sends only the checked parcels and stamps NotifiedAt.
+  Never use "New deployment", which changes the URL. A late email is county
+  mail filtering, not the script. See ONBOARDING.md "Portal troubleshooting".
 - Photos embed as base64 in HTML — 60-100 photos ≈ 20-40MB output file
 
 ---

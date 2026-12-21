@@ -232,10 +232,28 @@ column is in your MLS export, check pending $0 listings by hand.
 condition includes *Real Estate Owned (REO)* or *Bank* is a bank sale, which is
 unqualified: **SALEVAL = D**. The compare does NOT set D. It prints a
 ⚠ **BANK SALE(S) — CONFIRM** box at the end of the compare, listing parcel, MLS
-number and address. Bethany or Jason checks each one in MLS and sets D by hand
-on the Sale Tab (or in iasWorld) before or after loading. If asked, add an
-`Operator_Note` such as "Bank sale … Marked unqualified (OREO) in iasWorld."
-W50: 2808194 (REO), set by hand.
+number and address. Bethany or Jason checks each one in MLS, **before** the
+Zillow photos.
+
+- **It is a bank sale:** set SALEVAL = D (Bank OREO) in iasWorld, then **remove
+  the parcel from the portal and from the Sale Tab file.** Delete its rows from
+  `value_mismatches_*.xlsx` / `perfect_matches_*.xlsx` and from
+  `SALETAB_MassUpdate_*.xlsx`. The compare writes SALEVAL 0 for it, which would
+  overwrite the D if loaded. After editing the SALETAB file, run
+  `compare._xlsx_inline_to_shared_strings` on it (see below). A re-run of the
+  data pull will **not** bring it back: the CAMA query only pulls sales with
+  SALEVAL = P, so the D in iasWorld is the permanent exclusion. W52: 212830
+  (1416 McGregor Ave NW), removed 2026-12-21.
+- **It isn't a bank sale:** MLS sometimes marks a listing REO by mistake. Leave
+  it at SALEVAL 0 and in the portal. W52: 5201229 (4630 Lindford Ave NE) was
+  listed as REO in MLS but isn't bank-owned.
+
+W50's 2808194 (REO) was kept in the portal with a note. That was before
+2026-12-21, when Bethany decided confirmed bank sales come out.
+
+**Estate listings** get a "special listing condition 'Estate' — review" line,
+with SALEVAL left at 0. They're usually ordinary qualified sales, so keep them
+unless MLS shows otherwise. W52: 1616538, 2600857 and 4300197 were all kept.
 
 **Leaving a note for the appraiser (from 2026-W50).** To flag something on a
 parcel, such as lead paint sold as-is, type it in the `Operator_Note` column of
@@ -260,6 +278,18 @@ exterior. For each bad one, look up its MLS number (match the parcel ID against
 pull the correct exterior, and save it as `<parcel>-1.jpg`. The extension must be
 **`.jpg`** — browsers often save MLS photos as `.jpeg`, and the pipeline globs
 `*.jpg` only, so a `.jpeg` is silently ignored (W42 and W43). Rename it.
+
+**Check the parcel number in every file name**, not just `-1.jpg`. A mistyped
+secondary photo (`-2` to `-4`) is silently left out of the portal. W52 had two:
+`43314181-4.jpg` (should be 4314181) and `604830-3.jpg` (should be 608340).
+The photo check now warns about any photo whose parcel isn't in this week's
+portal. A file's save time, between that parcel's other photos, shows which
+parcel it was meant for.
+
+**Skipped by Zillow:** "Listing photos taken down (Street View only)" means you
+need to save the exterior from MLS yourself. "Zillow page is for '…', not '…'"
+is usually a bad MLS address (W52: "5476 **NW** Severn Cir NW"), and the Zillow
+page is often the right house.
 
 **Save each swap ONCE, into either folder** — as of W34 the build syncs them:
 - `MLSvsCAMA/<week>/Photos_New/` → feeds the iasWorld photo-upload CSV
