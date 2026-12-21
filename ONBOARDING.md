@@ -76,6 +76,14 @@ nothing of another operator's should be on your machine.
 
 The Apps Script `SHARED_API_URL` in `build_portal.py` is **not** per operator —
 all reviewers share one status sheet. Change it only if the sheet is redeployed.
+It belongs to the Apps Script project **MLS/CAMA Portal**, which is attached to
+the tracker Sheet. Open the Sheet, then Extensions → Apps Script. The live
+deployment is **Portal backend (LIVE)** under Deploy → Manage deployments; its
+ID starts `AKfycbwSrhfyWd8F…`. To change the script, paste the code, press
+Ctrl+S, then **edit that deployment** and set its version to *New version*.
+**Never use "New deployment"**: it gets a new URL, and the portal keeps using
+the old script. The source is `apps_script/Code.gs`, which isn't in git, so keep
+a copy.
 
 ---
 
@@ -469,6 +477,24 @@ operator right now:
   on 2026-11-24 from the parcels embedded in an old `review_portal.html` in git
   history. If the tracker's statuses don't match the archive's parcel IDs, look
   there for the original.
+- **Notify Support: how the queue works.** The blue **Notify Support** button
+  (top right) lists the week's Field Visit parcels that haven't been emailed
+  yet. **Send** emails only the checked parcels, grouped by zone to support
+  staff, and stamps the send time in `NotifiedAt` (column I of the tracker's
+  `ReviewStatuses` tab), so they leave everyone's queue. If an appraiser changes
+  a notified parcel's status or note, `NotifiedAt` is cleared and the parcel
+  re-queues. **To clear a parcel by hand**, type a date in its column I. Staff
+  refresh to see the change.
+- **Notify Support re-sends parcels that were already sent, or the queue never
+  empties.** The live script has reverted to the old version (v1), which emails
+  every Field Visit in the week and never stamps `NotifiedAt`. Check by opening
+  `<SHARED_API_URL>?weekKey=2026-W51`: the reply must include `reviewers` and
+  `notified`. If it doesn't, redeploy v2 as described under the setup steps.
+  Fixed 2026-12-21: version 4 (Oct 26) had been deployed with the v1 code still
+  in the editor. W51 parcels 113552, 1309510 and 8500080 were stamped by hand.
+- **The Notify Support email arrives hours late.** It isn't the script: it
+  sends the moment Send is clicked. The delay is in county email filtering of
+  mail from Google. Ask IT to run a message trace (W51: about 3 hours).
 - **A fix is pushed but staff still see the old version.** GitHub Pages lets
   browsers cache files for up to 10 minutes. Have them press **Ctrl+Shift+R**.
 
